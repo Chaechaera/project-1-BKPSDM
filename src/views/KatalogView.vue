@@ -77,7 +77,7 @@
           <tbody>
             <tr
               v-for="(item, index) in paginatedData"
-              :key="item.id"
+              :key="index"
               class="border-b"
             >
               <td class="px-4 py-3">
@@ -253,216 +253,81 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import axios from "axios";
 
 const showModal = ref(false);
 const selected = ref({});
-const searchQuery = ref("");
-const selectedFilter = ref("");
+const katalogInfos = ref([]);
+const katalogMasuks = ref([]);
 
-// --- Data Dummy ---
-
-  const pelatihan = [
-  {
-    id: 1,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-  {
-    id: 2,
-    nama: "Pelatihan Manajemen Proyek",
-    pengertianRingkas:"Pelatihan metodologi pengelolaan proyek profesional",
-    tujuanRingkas:"Menguasai metodologi manajemen proyek modern",
-    jadwal: "01-05 Februari 2025",
-    tempat: "Virtual via Platform Online",
-    penyelenggara: "BKPSDM dan Perguruan Tinggi",
-    narasumber: "Pakar dan Tenaga Ahli Manajemen Proyek",
-    manfaat: "Peserta akan dapat merencanakan dan mengendalikan proyek secara efektif.",
-    tujuanDetail: "Menguasai metodologi manajemen proyek PMBOK dan Agile, mampu merencanakan dan mengendalikan proyek secara efektif, serta meningkatkan kemampuan leadership dalam tim proyek. Program ini memberikan pemahaman mendalam tentang lifecycle proyek, risk management, resource allocation, dan teknik monitoring yang efektif untuk memastikan keberhasilan proyek",
-    materi: "Materi pelatihan mencakup teori dan praktik manajemen proyek, PMBOK, Agile, dan leadership.",
-    pengertianDetail: "Pelatihan Manajemen Proyek adalah program intensif yang bertujuan untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip manajemen proyek sesuai standar internasional. Program ini mencakup pembelajaran tentang planning, execution, monitoring, controlling, dan closing proyek dengan menggunakan framework yang telah terbukti efektif di industri global.",
-    output: "Peserta mampu menguasai metodologi PMBOK dan Agile, merencanakan proyek, dan memimpin tim proyek"
-  },
-  {
-    id: 3,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-  {
-    id: 4,
-    nama: "Pelatihan Manajemen Proyek",
-    pengertianRingkas:"Pelatihan metodologi pengelolaan proyek profesional",
-    tujuanRingkas:"Menguasai metodologi manajemen proyek modern",
-    jadwal: "01-05 Februari 2025",
-    tempat: "Virtual via Platform Online",
-    penyelenggara: "BKPSDM dan Perguruan Tinggi",
-    narasumber: "Pakar dan Tenaga Ahli Manajemen Proyek",
-    manfaat: "Peserta akan dapat merencanakan dan mengendalikan proyek secara efektif.",
-    tujuanDetail: "Menguasai metodologi manajemen proyek PMBOK dan Agile, mampu merencanakan dan mengendalikan proyek secara efektif, serta meningkatkan kemampuan leadership dalam tim proyek. Program ini memberikan pemahaman mendalam tentang lifecycle proyek, risk management, resource allocation, dan teknik monitoring yang efektif untuk memastikan keberhasilan proyek",
-    materi: "Materi pelatihan mencakup teori dan praktik manajemen proyek, PMBOK, Agile, dan leadership.",
-    pengertianDetail: "Pelatihan Manajemen Proyek adalah program intensif yang bertujuan untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip manajemen proyek sesuai standar internasional. Program ini mencakup pembelajaran tentang planning, execution, monitoring, controlling, dan closing proyek dengan menggunakan framework yang telah terbukti efektif di industri global.",
-    output: "Peserta mampu menguasai metodologi PMBOK dan Agile, merencanakan proyek, dan memimpin tim proyek"
-  },
-  {
-    id: 5,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-  {
-    id: 6,
-    nama: "Pelatihan Manajemen Proyek",
-    pengertianRingkas:"Pelatihan metodologi pengelolaan proyek profesional",
-    tujuanRingkas:"Menguasai metodologi manajemen proyek modern",
-    jadwal: "01-05 Februari 2025",
-    tempat: "Virtual via Platform Online",
-    penyelenggara: "BKPSDM dan Perguruan Tinggi",
-    narasumber: "Pakar dan Tenaga Ahli Manajemen Proyek",
-    manfaat: "Peserta akan dapat merencanakan dan mengendalikan proyek secara efektif.",
-    tujuanDetail: "Menguasai metodologi manajemen proyek PMBOK dan Agile, mampu merencanakan dan mengendalikan proyek secara efektif, serta meningkatkan kemampuan leadership dalam tim proyek. Program ini memberikan pemahaman mendalam tentang lifecycle proyek, risk management, resource allocation, dan teknik monitoring yang efektif untuk memastikan keberhasilan proyek",
-    materi: "Materi pelatihan mencakup teori dan praktik manajemen proyek, PMBOK, Agile, dan leadership.",
-    pengertianDetail: "Pelatihan Manajemen Proyek adalah program intensif yang bertujuan untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip manajemen proyek sesuai standar internasional. Program ini mencakup pembelajaran tentang planning, execution, monitoring, controlling, dan closing proyek dengan menggunakan framework yang telah terbukti efektif di industri global.",
-    output: "Peserta mampu menguasai metodologi PMBOK dan Agile, merencanakan proyek, dan memimpin tim proyek"
-  },
-  {
-    id: 7,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-  {
-    id: 8,
-    nama: "Pelatihan Manajemen Proyek",
-    pengertianRingkas:"Pelatihan metodologi pengelolaan proyek profesional",
-    tujuanRingkas:"Menguasai metodologi manajemen proyek modern",
-    jadwal: "01-05 Februari 2025",
-    tempat: "Virtual via Platform Online",
-    penyelenggara: "BKPSDM dan Perguruan Tinggi",
-    narasumber: "Pakar dan Tenaga Ahli Manajemen Proyek",
-    manfaat: "Peserta akan dapat merencanakan dan mengendalikan proyek secara efektif.",
-    tujuanDetail: "Menguasai metodologi manajemen proyek PMBOK dan Agile, mampu merencanakan dan mengendalikan proyek secara efektif, serta meningkatkan kemampuan leadership dalam tim proyek. Program ini memberikan pemahaman mendalam tentang lifecycle proyek, risk management, resource allocation, dan teknik monitoring yang efektif untuk memastikan keberhasilan proyek",
-    materi: "Materi pelatihan mencakup teori dan praktik manajemen proyek, PMBOK, Agile, dan leadership.",
-    pengertianDetail: "Pelatihan Manajemen Proyek adalah program intensif yang bertujuan untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip manajemen proyek sesuai standar internasional. Program ini mencakup pembelajaran tentang planning, execution, monitoring, controlling, dan closing proyek dengan menggunakan framework yang telah terbukti efektif di industri global.",
-    output: "Peserta mampu menguasai metodologi PMBOK dan Agile, merencanakan proyek, dan memimpin tim proyek"
-  },
-  {
-    id: 9,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-  {
-    id: 10,
-    nama: "Pelatihan Manajemen Proyek",
-    pengertianRingkas:"Pelatihan metodologi pengelolaan proyek profesional",
-    tujuanRingkas:"Menguasai metodologi manajemen proyek modern",
-    jadwal: "01-05 Februari 2025",
-    tempat: "Virtual via Platform Online",
-    penyelenggara: "BKPSDM dan Perguruan Tinggi",
-    narasumber: "Pakar dan Tenaga Ahli Manajemen Proyek",
-    manfaat: "Peserta akan dapat merencanakan dan mengendalikan proyek secara efektif.",
-    tujuanDetail: "Menguasai metodologi manajemen proyek PMBOK dan Agile, mampu merencanakan dan mengendalikan proyek secara efektif, serta meningkatkan kemampuan leadership dalam tim proyek. Program ini memberikan pemahaman mendalam tentang lifecycle proyek, risk management, resource allocation, dan teknik monitoring yang efektif untuk memastikan keberhasilan proyek",
-    materi: "Materi pelatihan mencakup teori dan praktik manajemen proyek, PMBOK, Agile, dan leadership.",
-    pengertianDetail: "Pelatihan Manajemen Proyek adalah program intensif yang bertujuan untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip manajemen proyek sesuai standar internasional. Program ini mencakup pembelajaran tentang planning, execution, monitoring, controlling, dan closing proyek dengan menggunakan framework yang telah terbukti efektif di industri global.",
-    output: "Peserta mampu menguasai metodologi PMBOK dan Agile, merencanakan proyek, dan memimpin tim proyek"
-  },
-  {
-    id: 1,
-    nama: "Pelatihan Kepemimpinan Dasar",
-    pengertianRingkas:"Pelatihan untuk membangun keterampilan kepemimpinan dasar",
-    tujuanRingkas:"Pelatihan untuk pengembangan kemampuan kepemimpinan dan manajemen tim",
-    jadwal: "15–20 Januari 2024",
-    tempat: "Balai Kota Surakarta, Jl. Jend. Sudirman No.2, Kedung Lumbu, Solo",
-    penyelenggara: "LAN (Lembaga Administrasi Negara)",
-    narasumber: "Akademisi/Dosen dan Praktisi Profesional",
-    manfaat: "Peserta akan dapat meningkatkan kemampuan kepemimpinan, manajemen tim, dan komunikasi.",
-    tujuanDetail: "Mengembangkan kemampuan kepemimpinan dan manajemen tim yang efektif, meningkatkan kemampuan komunikasi dan motivasi, serta membangun karakter pemimpin yang inspiratif. Program ini dirancang untuk membekali para calon pemimpin dengan keterampilan fundamental dalam memimpin tim, mengelola konflik, dan menciptakan lingkungan kerja yang produktif.",
-    materi: "Materi pelatihan mencakup teori dan praktik kepemimpinan, manajemen tim, komunikasi, dan motivasi.",
-    pengertianDetail: "Pelatihan Kepemimpinan Dasar adalah program komprehensif yang dirancang untuk membantu peserta memahami dan mengaplikasikan prinsip-prinsip kepemimpinan fundamental. Program ini mencakup pemahaman mendalam tentang gaya kepemimpinan, psikologi tim, komunikasi efektif, dan strategi motivasi yang dapat diterapkan dalam berbagai situasi kerja.",
-    output: "Peserta mampu memahami prinsip kepemimpinan, mengelola tim efektif, dan menerapkan gaya kepemimpinan sesuai situasi."
-  },
-];
-
-// --- Filtered Data ---
-const filteredData = computed(() => {
-  return pelatihan.filter((item) => {
-    if (searchQuery.value === "") return true;
-    const query = searchQuery.value.toLowerCase();
-    if (selectedFilter.value) {
-      let field = "";
-      if (selectedFilter.value === "namaPelatihan") field = item.nama;
-      else if (selectedFilter.value === "pengertian") field = item.pengertianRingkas;
-      else if (selectedFilter.value === "tujuan") field = item.tujuanRingkas;
-      else if (selectedFilter.value === "penyelenggara") field = item.penyelenggara;
-      return String(field).toLowerCase().includes(query);
-    }
-    return Object.values(item).some((val) =>
-      String(val).toLowerCase().includes(query)
-    );
-  });
-});
-
-// --- Pagination ---
-const currentPage = ref(1);
-const itemsPerPage = 10;
-const totalPages = computed(() => Math.ceil(filteredData.value.length / itemsPerPage));
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage;
-  return filteredData.value.slice(start, start + itemsPerPage);
-});
-
-// --- Open Detail ---
 function openDetail(item) {
   selected.value = item;
   showModal.value = true;
 }
+
+// 🔹 Fetch data dari backend Laravel
+onMounted(async () => {
+  try {
+    const response = await axios.get("http://127.0.0.1:8000/api/katalog");
+    console.log("DATA DARI BACKEND:", response.data);
+
+    katalogInfos.value = response.data.katalog_infos || [];
+    katalogMasuks.value = response.data.katalog_masuks?.map((item) => ({
+      nama: item.nama_pelatihan || "-",
+      pengertianRingkas: item.pengertian_ringkas || "",
+      tujuanRingkas: item.tujuan_ringkas || "",
+      penyelenggara: item.penyelenggara || "",
+      jadwal: item.jadwal || "",
+      tempat: item.tempat || "",
+      narasumber: item.narasumber || "",
+      materi: item.materi || "",
+      pengertianDetail: item.pengertian_detail || "",
+      tujuanDetail: item.tujuan_detail || "",
+      manfaat: item.manfaat || "",
+      output: item.output || "",
+    })) || [];
+  } catch (error) {
+    console.error("Gagal memuat data katalog:", error);
+  }
+});
+
+// 🔹 Filter dan pagination
+const selectedYear = ref("");
+const searchQuery = ref("");
+const selectedFilter = ref("");
+const currentPage = ref(1);
+const itemsPerPage = ref(10);
+
+const filteredData = computed(() => {
+  return katalogMasuks.value.filter((item) => {
+    const year = item.tanggal?.match(/\d{4}/);
+    const tahunItem = year ? parseInt(year[0]) : null;
+    const matchYear =
+      !selectedYear.value || tahunItem === parseInt(selectedYear.value);
+
+    let field = "";
+    if (selectedFilter.value === "namaPelatihan") field = item.nama;
+    else if (selectedFilter.value === "pengertian") field = item.pengertianRingkas;
+    else if (selectedFilter.value === "tujuan") field = item.tujuanRingkas;
+    else if (selectedFilter.value === "penyelenggara") field = item.penyelenggara;
+    else field = Object.values(item).join(" ");
+
+    const matchSearch =
+      !searchQuery.value ||
+      field.toLowerCase().includes(searchQuery.value.toLowerCase());
+
+    return matchYear && matchSearch;
+  });
+});
+
+const totalPages = computed(() =>
+  Math.ceil(filteredData.value.length / itemsPerPage.value)
+);
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage.value;
+  return filteredData.value.slice(start, start + itemsPerPage.value);
+});
 </script>
 
 <style>

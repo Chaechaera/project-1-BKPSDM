@@ -92,15 +92,15 @@
               <td class="px-4 py-3">
                 {{ (currentPage - 1) * itemsPerPage + index + 1 }}
               </td>
-              <td class="px-4 py-3 font-semibold text-blue-600">{{ item.judul }}</td>
+              <td class="px-4 py-3 font-semibold text-blue-600">{{ item.judulLaporan }}</td>
               <td class="px-4 py-3">
                 <img :src="item.foto" alt="foto penulis" class="h-12 w-12 object-cover rounded-full"/>
               </td>
-              <td class="px-4 py-3 text-800 font-medium">{{ item.biodata }}</td>
-              <td class="px-4 py-3">{{ item.latar }}</td>
+              <td class="px-4 py-3 text-800 font-medium">{{ item.nama }}</td>
+              <td class="px-4 py-3">{{ item.abstrakLaporan }}</td>
               <td class="px-4 py-3">
-                <a :href="item.laporan" target="_blank" class="text-blue-600 underline">
-                  {{ item.laporan.split('/').pop() }}
+                <a :href="item.linkLaporan" target="_blank" class="text-blue-600 underline">
+                  {{ item.linkLaporan?.split('/').pop() || '-' }}
                 </a>
               </td>
               <td class="px-4 py-3">
@@ -192,11 +192,11 @@
               <div class="grid grid-cols-1 gap-4 text-sm">
                 <div>
                   <p class="font-semibold text-gray-900">Nama Penulis:</p>
-                  <p class="text-gray-700 break-words whitespace-normal">{{ selected.namaPenulis }}</p>
+                  <p class="text-gray-700 break-words whitespace-normal">{{ selected.nama }}</p>
                 </div>
                 <div>
                   <p class="font-semibold text-gray-900">Organisasi:</p>
-                  <p class="text-gray-700 break-words whitespace-normal">{{ selected.organisasi }}</p>
+                  <p class="text-gray-700 break-words whitespace-normal">{{ selected.unitKerja }}</p>
                 </div>
                 <div>
                   <p class="font-semibold text-gray-900">Jabatan:</p>
@@ -211,14 +211,14 @@
             <div class="bg-green-50 border border-green-200 p-6 rounded-xl w-full">
               <h3 class="font-semibold text-green-800 mb-2">Latar Belakang</h3>
               <p class="text-700 text-sm leading-relaxed">
-                {{ selected.latarBelakang }}
+                {{ selected.abstrakLaporan }}
               </p>
             </div>
 
             <div class="bg-orange-50 border border-orange-200 p-6 rounded-xl w-full">
               <h3 class="font-semibold text-orange-800 mb-2">File Laporan</h3>
               <p class="text-sm text-700 mb-6">
-                Nama File: <span class="font-medium">{{ selected.namaFile }}</span>
+                Nama File: <span class="font-medium">{{ selected.linkLaporan }}</span>
               </p>
               <div class="flex gap-3">
                 <a :href="selected.linkFile" target="_blank" class="px-4 py-2 text-sm rounded-lg border border-orange-300 text-orange-700 hover:bg-orange-100 transition">Preview File</a>
@@ -234,63 +234,86 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import axios from "axios";
 
-const years = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
-const selectedYear = ref("");
-const searchQuery = ref("");
-const selectedFilter = ref("");
-
-// Data tabel
-const pelatihan = [
-  {
-    judul: "Implementasi Sistem Kepemimpinan Digital",
-    foto: "/src/assets/images/logo/bkpsdm.png",
-    biodata: "Dr. Ahmad Wijaya, M.Si",
-    latar: "Transformasi kepemimpinan digital di era modern",
-    laporan: "/files/laporan_iso_9001_2024.pdf",
-    tahun: 2024,
-    namaPenulis: "Dr. Ahmad Wijaya, M.Si",
-    organisasi: "Dinas Pendidikan Provinsi DKI Jakarta",
-    jabatan: "Kepala Dinas Pendidikan",
-    latarBelakang: "Laporan ini mengkaji implementasi...",
-    namaFile: "laporan_iso_9001_2024.pdf",
-    linkFile: "/files/laporan_iso_9001_2024.pdf",
-  },
-  {
-    judul: "Strategi Digital Transformation",
-    foto: "/src/assets/images/logo/logo.png",
-    biodata: "Sari Indrawati, S.Kom, M.T",
-    latar: "Laporan menganalisis strategi digital...",
-    laporan: "/files/laporan_strategis_2025.pdf",
-    tahun: 2025,
-    namaPenulis: "Sari Indrawati, S.Kom, M.T",
-    organisasi: "BKPSDM",
-    jabatan: "Kepala Bidang Transformasi Digital",
-    latarBelakang: "Kajian strategi digital...",
-    namaFile: "laporan_strategis_2025.pdf",
-    linkFile: "/files/laporan_strategis_2025.pdf",
-  },
-];
-
-// State modal
 const showModal = ref(false);
 const selected = ref({});
+const direktoriInfos = ref([]);
+const direktoriMasuks = ref([]);
 
+const selectedYear = ref("");
+const years = ref([]); 
+const searchQuery = ref("");
+const selectedFilter = ref("");
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
 
-// --- Filtering ---
+function openDetail(item) {
+  selected.value = item;
+  showModal.value = true;
+}
+
+// 🔹 Fetch data dari backend Laravel
+onMounted(async () => {
+  try {
+    const response = await axios.get("http://127.0.0.1:8000/api/direktori");
+    console.log("DATA DARI BACKEND:", response.data);
+
+    direktoriInfos.value = response.data.direktori_infos || [];
+    direktoriMasuks.value = response.data.direktori_masuks?.map((item) => ({
+      nip: item.nip || "-",
+      nama: item.nama || "-",
+      golonganRuang: item.golongan_ruang || "-",
+      jabatan: item.jabatan || "-",
+      unitKerja: item.unit_kerja || "-",
+      email: item.email || "",
+      foto: item.foto || "",
+      latar: item.latarBelakang || "",
+      namaPelatihan: item.nama_pelatihan || "",
+      pelaksanaanPelatihan: item.pelaksanaan_pelatihan || "",
+      jenisPelatihan: item.jenis_pelatihan || "",
+      metodePelatihan: item.metode_pelatihan || "",
+      rumpunPelatihan: item.rumpun_pelatihan || "",
+      penyelenggaraPelatihan: item.penyelenggara_pelatihan || "",
+      tanggalMulai: item.tanggal_mulai || "",
+      tanggalSelesai: item.tanggal_selesai || "",
+      hasilPelatihan: item.hasil_pelatihan || "",
+      sertifikat: item.sertifikat || "",
+      judulLaporan: item.judul_laporan || "",
+      abstrakLaporan: item.abstrak_laporan || "",
+      linkLaporan: item.link_laporan || "",
+      statusPeserta: item.Status_peserta || "",
+      keterangan: item.keterangan || "",
+    })) || [];
+
+    // Ambil tahun dari tanggal pelaksanaan
+    const tahunSet = new Set();
+    direktoriMasuks.value.forEach((item) => {
+      const tahun = item.tanggalMulai?.match(/\d{4}/);
+      if (tahun) tahunSet.add(parseInt(tahun[0]));
+    });
+    years.value = Array.from(tahunSet).sort((a, b) => b - a);
+  } catch (error) {
+    console.error("Gagal memuat data katalog:", error);
+  }
+});
+
+// 🔹Filter dan pagination
 const filteredData = computed(() => {
-  return pelatihan.filter((item) => {
-    const matchYear = selectedYear.value === "" || item.tahun === parseInt(selectedYear.value);
-    const query = searchQuery.value.toLowerCase();
+  const query = searchQuery.value.toLowerCase(); 
+
+  return direktoriMasuks.value.filter((item) => {
+    const year = item.tanggalMulai?.match(/\d{4}/);
+    const tahunItem = year ? parseInt(year[0]) : null;
+    const matchYear =
+      !selectedYear.value || tahunItem === parseInt(selectedYear.value);
 
     // Mapping field sesuai dropdown
     const filterMap = {
-      judul: item.judul,
-      biodata: item.biodata,
-      latar: item.latar,
+      judul: item.judulLaporan,
+      biodata: item.nama,
+      latar: item.abstrak_laporan,
     };
 
     if (selectedFilter.value) {
@@ -299,25 +322,23 @@ const filteredData = computed(() => {
     }
 
     // Semua kolom
-    const matchSearch = searchQuery.value === "" ||
-      Object.values(item).some((val) => String(val).toLowerCase().includes(query));
+    const matchSearch =
+      searchQuery.value === "" ||
+      Object.values(item).some((val) =>
+        String(val).toLowerCase().includes(query)
+      );
 
     return matchYear && matchSearch;
   });
 });
 
-// --- Pagination ---
-const totalPages = computed(() => Math.ceil(filteredData.value.length / itemsPerPage.value));
+const totalPages = computed(() =>
+  Math.ceil(filteredData.value.length / itemsPerPage.value)
+);
 const paginatedData = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage.value;
   return filteredData.value.slice(start, start + itemsPerPage.value);
 });
-
-// --- Open Detail ---
-function openDetail(item) {
-  selected.value = item;
-  showModal.value = true;
-}
 </script>
 
 <style>

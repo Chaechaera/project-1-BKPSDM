@@ -9,6 +9,10 @@ const router = createRouter({
 
   routes: [
     {
+  path: '/',
+  redirect: '/dashboard'
+  },
+  {
     path: '/Katalog',
     name: 'Katalog',
     component: KatalogView,
